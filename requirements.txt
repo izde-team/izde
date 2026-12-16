@@ -1,0 +1,5 @@
+ultralytics
+opencv-python
+numpy
+requests
+# на Raspberry Pi: gpiozero (зуммер GPIO17, LED GPIO27)
