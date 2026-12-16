@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IZDE — поиск потерянных вещей</title>
+<style>
+  :root{--bg:#f6f4ef;--card:#fff;--ink:#1d1d1b;--muted:#6b6b66;--accent:#0f766e;--accent2:#e8f3f1;--warn:#b45309;--line:#e4e1d8}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  header{padding:18px 20px 8px;max-width:980px;margin:auto;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+  header h1{margin:0;font-size:26px;letter-spacing:-.5px}
+  header span{color:var(--muted);font-size:14px}
+  nav{max-width:980px;margin:auto;padding:0 20px;display:flex;gap:6px;flex-wrap:wrap}
+  nav button{border:1px solid var(--line);background:var(--card);padding:9px 14px;border-radius:999px;cursor:pointer;font-size:14px}
+  nav button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  nav .badge{background:var(--warn);color:#fff;border-radius:999px;padding:1px 7px;font-size:12px;margin-left:4px}
+  main{max-width:980px;margin:auto;padding:16px 20px 60px}
+  section{display:none} section.on{display:block}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px}
+  label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+  input,textarea,select{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;font:inherit;background:#fff}
+  textarea{min-height:70px;resize:vertical}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .btn{margin-top:14px;background:var(--accent);color:#fff;border:0;padding:11px 18px;border-radius:10px;font-size:15px;cursor:pointer}
+  .btn:disabled{opacity:.5}
+  .btn.small{margin:0;padding:6px 10px;font-size:13px}
+  .btn.ghost{background:var(--accent2);color:var(--accent)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;position:relative}
+  .card img{width:100%;height:170px;object-fit:cover;display:block;background:#eee}
+  .card .b{padding:10px 12px;font-size:13px;line-height:1.45}
+  .card .meta{color:var(--muted)}
+  .blur img{filter:blur(9px);transform:scale(1.08)}
+  .score{position:absolute;z-index:2;top:8px;left:8px;background:var(--accent);color:#fff;font-weight:700;padding:4px 9px;border-radius:999px;font-size:14px}
+  .bars{display:flex;gap:6px;margin-top:6px;font-size:11px;color:var(--muted)}
+  .pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;background:#eee}
+  .st-detected{background:#fde7c8;color:var(--warn)} .st-confirmed{background:#dbeafe;color:#1d4ed8}
+  .st-stored{background:#e0e7ff;color:#4338ca} .st-matched{background:var(--accent2);color:var(--accent)}
+  .st-returned{background:#e5e5e5;color:#555}
+  .new{animation:pulse 1.2s ease-in-out 4}
+  @keyframes pulse{50%{box-shadow:0 0 0 6px rgba(180,83,9,.35)}}
+  .muted{color:var(--muted);font-size:14px}
+  .verify{margin-top:8px;font-size:12px;background:#fff8ec;border:1px dashed #e6c48a;border-radius:8px;padding:6px 8px}
+  .actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+  @media (max-width:560px){.row{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <h1>IZDE</h1>
+  <span>«Ищи» — AI-поиск потерянных вещей в маршрутках, аудиториях и общественных местах</span>
+</header>
+<nav>
+  <button data-tab="lost" class="on">Я потерял</button>
+  <button data-tab="feed">Находки</button>
+  <button data-tab="found">Я нашёл</button>
+  <button data-tab="guard">Охрана / водитель <span id="newBadge" class="badge" hidden>0</span></button>
+</nav>
+
+<main>
+<!-- ============ Я потерял ============ -->
+<section id="lost" class="on">
+  <div class="panel">
+    <form id="lostForm">
+      <label>Опишите вещь (можно на русском)</label>
+      <textarea name="description" placeholder="Синий термос с наклейкой, оставила в 204 аудитории после пары"></textarea>
+      <div class="row">
+        <div><label>Где потеряли</label><input name="location" placeholder="маршрутка 110 / аудитория 204"></div>
+        <div><label>Когда примерно</label><input name="ts" type="datetime-local"></div>
+      </div>
+      <div class="row">
+        <div><label>Фото вещи (если есть)</label><input name="image" type="file" accept="image/*"></div>
+        <div><label>Контакт</label><input name="contact" placeholder="@telegram или телефон"></div>
+      </div>
+      <button class="btn" type="submit">Найти совпадения</button>
+    </form>
+  </div>
+  <div id="matchBox"></div>
+</section>
+
+<!-- ============ Лента находок ============ -->
+<section id="feed">
+  <p class="muted">Фото размыты, чтобы вещь не забрал чужой. Владелец подтверждает её скрытой деталью.</p>
+  <div id="feedGrid" class="grid"></div>
+</section>
+
+<!-- ============ Я нашёл ============ -->
+<section id="found">
+  <div class="panel">
+    <form id="foundForm">
+      <label>Фото находки</label><input name="image" type="file" accept="image/*" required>
+      <div class="row">
+        <div><label>Где нашли</label><input name="location" placeholder="маршрутка 110 / аудитория 204"></div>
+        <div><label>Когда</label><input name="ts" type="datetime-local"></div>
+      </div>
+      <label>Комментарий (необязательно)</label><input name="description" placeholder="Оставил у водителя">
+      <button class="btn" type="submit">Добавить находку</button>
+    </form>
+    <p id="foundMsg" class="muted"></p>
+  </div>
+</section>
+
+<!-- ============ Охрана ============ -->
+<section id="guard">
+  <p class="muted">Здесь появляются находки с камер. Обновляется автоматически.</p>
+  <div id="guardGrid" class="grid"></div>
+</section>
+</main>
+
+<script>
+const API = "";   // тот же сервер; если фронт отдельно — укажите http://IP:8000
+const STATUS_RU = {detected:"обнаружено",confirmed:"подтверждено",stored:"в пункте хранения",matched:"найден владелец",returned:"выдано"};
+const NEXT = {detected:"confirmed",confirmed:"stored",stored:"matched",matched:"returned"};
+const NEXT_RU = {detected:"Забрал",confirmed:"Сдал в пункт",stored:"Владелец найден",matched:"Выдал"};
+let seen = new Set(), firstLoad = true, newCount = 0;
+
+// вкладки
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("nav button").forEach(x => x.classList.toggle("on", x === b));
+  document.querySelectorAll("section").forEach(s => s.classList.toggle("on", s.id === b.dataset.tab));
+  if (b.dataset.tab === "guard") { newCount = 0; badge(); }
+  load();
+});
+
+const esc = s => (s ?? "").toString().replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fmt = ts => ts ? new Date(ts).toLocaleString("ru-RU",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}) : "";
+const pill = s => `<span class="pill st-${s}">${STATUS_RU[s] || s}</span>`;
+function badge(){ const b = document.getElementById("newBadge"); b.textContent = newCount; b.hidden = !newCount; }
+function fixTs(fd){ const v = fd.get("ts"); if (v) fd.set("ts", v + ":00+06:00"); else fd.delete("ts"); }
+
+function beep(){
+  try { const a = new AudioContext(), o = a.createOscillator(); o.frequency.value = 880;
+        o.connect(a.destination); o.start(); setTimeout(() => { o.stop(); a.close(); }, 350); } catch(e){}
+}
+
+// ---- Я потерял
+document.getElementById("lostForm").onsubmit = async e => {
+  e.preventDefault();
+  const btn = e.target.querySelector("button"); btn.disabled = true; btn.textContent = "Ищу...";
+  const fd = new FormData(e.target); fixTs(fd);
+  if (!fd.get("image")?.size) fd.delete("image");
+  try {
+    const r = await fetch(API + "/api/lost", {method:"POST", body:fd});
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.detail || "Ошибка");
+    renderMatches(j.matches);
+  } catch(err){ document.getElementById("matchBox").innerHTML = `<p class="muted">${esc(err.message)}</p>`; }
+  btn.disabled = false; btn.textContent = "Найти совпадения";
+};
+
+function renderMatches(list){
+  const box = document.getElementById("matchBox");
+  if (!list.length){ box.innerHTML = `<div class="panel muted">Пока совпадений нет. Мы сохранили заявку.</div>`; return; }
+  box.innerHTML = `<h3>Наиболее вероятные совпадения</h3><div class="grid">` + list.map(m => `
+    <div class="card blur">
+      <div class="score">${m.score}%</div>
+      <img src="${API}${m.image_url}" alt="">
+      <div class="b">
+        <div>${esc(m.location) || "место не указано"} · ${fmt(m.ts)}</div>
+        <div class="bars"><span>вид ${m.visual}%</span><span>место ${m.place}%</span><span>время ${m.time}%</span></div>
+        <div class="verify">Это ваше? Назовите скрытую деталь (что внутри, наклейка, царапина) сотруднику пункта.</div>
+      </div>
+    </div>`).join("") + `</div>`;
+}
+
+// ---- Я нашёл
+document.getElementById("foundForm").onsubmit = async e => {
+  e.preventDefault();
+  const fd = new FormData(e.target); fixTs(fd); fd.set("source","user");
+  const r = await fetch(API + "/api/found", {method:"POST", body:fd});
+  document.getElementById("foundMsg").textContent = r.ok ? "Спасибо! Находка добавлена." : "Ошибка загрузки";
+  if (r.ok) e.target.reset();
+};
+
+// ---- Лента и охрана
+function foundCard(it, guard){
+  const isNew = guard && !firstLoad && !seen.has(it.id);
+  return `<div class="card ${guard ? "" : "blur"} ${isNew ? "new" : ""}">
+    <img src="${API}${it.image_url}" alt="">
+    <div class="b">
+      ${pill(it.status)} ${it.source === "device" ? '<span class="pill">камера</span>' : ""}
+      <div style="margin-top:6px">${esc(it.location) || "место не указано"}</div>
+      <div class="meta">${fmt(it.ts)}${it.device_id ? " · " + esc(it.device_id) : ""}</div>
+      ${guard && NEXT[it.status] ? `<div class="actions"><button class="btn small" onclick="setStatus('${it.id}','${NEXT[it.status]}')">${NEXT_RU[it.status]}</button></div>` : ""}
+    </div></div>`;
+}
+
+async function setStatus(id, status){
+  const fd = new FormData(); fd.set("status", status);
+  await fetch(`${API}/api/items/${id}/status`, {method:"POST", body:fd});
+  load();
+}
+
+async function load(){
+  try {
+    const items = await (await fetch(API + "/api/items?kind=found")).json();
+    const fresh = items.filter(i => !seen.has(i.id));
+    if (!firstLoad && fresh.length){
+      newCount += fresh.length; badge(); beep();
+    }
+    document.getElementById("feedGrid").innerHTML =
+      items.filter(i => i.status !== "returned").map(i => foundCard(i,false)).join("") || '<p class="muted">Пока пусто</p>';
+    document.getElementById("guardGrid").innerHTML =
+      items.map(i => foundCard(i,true)).join("") || '<p class="muted">Пока пусто</p>';
+    items.forEach(i => seen.add(i.id));
+    firstLoad = false;
+  } catch(e){ /* сервер недоступен — тихо ждём */ }
+}
+load(); setInterval(load, 3000);
+</script>
+</body>
+</html>
