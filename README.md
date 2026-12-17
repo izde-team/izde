@@ -51,7 +51,7 @@ HTML/CSS/JavaScript · Supabase (PostgreSQL, Auth, Realtime) · GitHub Pages · 
 <!-- Питчер: впишите имена -->
 | Участник | Роль | Что сделал |
 |---|---|---|
-| Aliia Kasymova | Анализ данных | AI-поиск, база данных, метрики |
+| Aliia Kasymova | Анализ данных | AI-поиск, база данных, метрики, сайт |
 | Baiel Mazaripov | Робототехника | устройство-камера, детекция забытых вещей |
 | Asel Tashanova | Фронтенд | сайт |
 | Erlan Kalykov | Дизайн | логотип, интерфейс, схема |
